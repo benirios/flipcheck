@@ -10,6 +10,8 @@ export type SlotState = {
   file: File | null;
   preview: string | null;
   loading: boolean;
+  /** Supabase URL of an already-stored image. Slot counts as filled when set. */
+  existingUrl?: string;
 };
 
 interface Props {
@@ -37,8 +39,9 @@ export default function PhotoUploadGrid({ slots, onSlotsChange }: Props) {
       return;
     }
 
-    // Revoke old preview URL
-    if (slots[index].preview) URL.revokeObjectURL(slots[index].preview!);
+    // Only revoke blob:// URLs — don't revoke external Supabase URLs
+    const prev = slots[index].preview;
+    if (prev && prev.startsWith("blob:")) URL.revokeObjectURL(prev);
 
     const isHeic =
       raw.type === "image/heic" ||
@@ -56,7 +59,7 @@ export default function PhotoUploadGrid({ slots, onSlotsChange }: Props) {
           type: "image/jpeg",
         });
         const preview = URL.createObjectURL(file);
-        update(index, { file, preview, loading: false });
+        update(index, { file, preview, loading: false, existingUrl: undefined });
       } catch {
         update(index, { loading: false });
         setSizeError("Failed to convert HEIC photo. Try a JPEG or PNG.");
@@ -65,12 +68,13 @@ export default function PhotoUploadGrid({ slots, onSlotsChange }: Props) {
     }
 
     const preview = URL.createObjectURL(raw);
-    update(index, { file: raw, preview, loading: false });
+    update(index, { file: raw, preview, loading: false, existingUrl: undefined });
   }
 
   function handleRemove(index: number) {
-    if (slots[index].preview) URL.revokeObjectURL(slots[index].preview!);
-    update(index, { file: null, preview: null, loading: false });
+    const prev = slots[index].preview;
+    if (prev && prev.startsWith("blob:")) URL.revokeObjectURL(prev);
+    update(index, { file: null, preview: null, loading: false, existingUrl: undefined });
     setSizeError(null);
   }
 

@@ -218,8 +218,14 @@ export default function ResultsClient({
         </p>
       </div>
 
-      {/* Feedback */}
+      {/* Edit + Feedback row */}
       <div className="bg-[#111] rounded-xl border border-[#1f1f1f] p-5 flex items-center justify-between">
+        <Link
+          href={`/grade/${gradeId}/edit`}
+          className="text-xs font-semibold text-[#888] hover:text-[#f5f5f5] border border-[#333] hover:border-[#555] px-4 py-2 rounded-lg transition-colors duration-150"
+        >
+          Edit
+        </Link>
         <span className="text-sm text-[#444]">Accurate grade?</span>
         <div className="flex gap-2">
           <button

@@ -37,7 +37,7 @@ Respond ONLY with valid JSON. No markdown, no explanation outside the JSON:
   "confidence": <integer 0-100>,
   "wear_indicators": ["concise description of each issue found, or 'No visible wear' if pristine"],
   "identified_model": "Brand + model name if identifiable from tags/logos/silhouette (e.g. 'Nike Air Force 1', 'Levi\\'s 501'), or null if unknown",
-  "ai_price": <single estimated resale price in USD as a number. Base this on SOLD prices from secondhand marketplaces: Vinted, Depop, Poshmark, and Vestiaire Collective — not asking prices, not retail. Rules: (1) Use actual completed sale prices, not listings. (2) Grade adjustments are steep — a C-grade item sells for ~40-50% of an A-grade, D-grade ~20-30%. (3) Common non-hype sneakers (AF1, Converse Chuck, Vans Old Skool) in worn condition (C/D) sell $15-35 on Vinted/Depop — do not overvalue them. (4) Limited/hyped models (Jordan 1, Yeezy, SB Dunk) hold value better. (5) Premium apparel brands (Polo Ralph Lauren, Stone Island, Carhartt, North Face) resale stays high even used on Depop/Vinted. (6) On Vinted/Depop, buyers are price-sensitive — err lower rather than higher. null only if identified_model is null>
+  "ai_price": <single realistic resale price in USD as a number. This item will be listed on Depop, Vinted, or Poshmark — platforms with young, price-sensitive buyers. Step 1 — establish A-grade baseline price (like-new condition, sold on these platforms): Fast fashion (Zara, H&M, ASOS, Shein) = $5-15. Common sportswear (Nike basics, Adidas, Converse, Vans, Levi's) = 20-35% of retail. Premium streetwear (Stone Island, Carhartt WIP, North Face, Polo Ralph Lauren) = 35-50% of retail. Mass-market hype sneakers (Air Force 1, Dunk Low non-collab, Jordan 1 Mid) = 30-45% of retail. True limited collabs/hype (Jordan 1 OG/bred/chicago, Yeezy 350, SB Dunk collabs) = 50-70% of retail. Designer/niche fashion (Maison Mihara Yasuhiro, Rick Owens, Margiela, Comme des Garçons, Acne Studios, A-COLD-WALL, Dries Van Noten) = 25-40% of retail — buyer pool is small on these platforms and prices are low even for rare pieces. Luxury heritage (Gucci, Prada, LV, Balenciaga) = 40-60% of retail on Vinted/Depop (still well below Vestiaire). Step 2 — apply grade multiplier to that baseline: A=100%, B=70%, C=40%, D=20%. Step 3 — round to nearest $5. null only if identified_model is null>
 }`;
 
 function getClient() {
@@ -66,6 +66,7 @@ async function callOpenRouter(buffers: Buffer[], mimeTypes: string[], itemType: 
   const response = await client.chat.completions.create({
     model: MODEL,
     max_tokens: 1024,
+    temperature: 0,
     messages: [
       {
         role: "user",

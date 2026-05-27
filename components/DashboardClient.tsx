@@ -5,7 +5,7 @@ import Link from "next/link";
 import { UserButton } from "@clerk/nextjs";
 import {
   Inbox, Check, Trash2, Search,
-  Sparkles, Paperclip, MoreHorizontal, User, RotateCcw, X, ArrowLeft,
+  Sparkles, User, RotateCcw, X, ArrowLeft, Pencil,
 } from "lucide-react";
 
 type Status = "active" | "starred" | "sold" | "archived" | "trashed";
@@ -340,6 +340,13 @@ export default function DashboardClient({ initialGrades }: { initialGrades: Grad
                     </div>
                   ) : (
                     <div className="flex items-center gap-0.5">
+                      <Link
+                        href={`/grade/${active.id}/edit`}
+                        title="Edit"
+                        className="w-7 h-7 rounded-md flex items-center justify-center text-white/50 hover:bg-white/5 hover:text-white/80 transition-colors"
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                      </Link>
                       <ToolBtn
                         Icon={Check}
                         title="Mark sold"
@@ -354,9 +361,6 @@ export default function DashboardClient({ initialGrades }: { initialGrades: Grad
                     </div>
                   )}
                 </div>
-                <button className="w-7 h-7 rounded-md flex items-center justify-center hover:bg-white/5 transition-colors">
-                  <MoreHorizontal className="w-3.5 h-3.5 text-white/35" />
-                </button>
               </div>
 
               {/* Content */}
@@ -454,13 +458,6 @@ export default function DashboardClient({ initialGrades }: { initialGrades: Grad
                   ))}
                 </div>
 
-                {/* Attachment */}
-                <div className="flex items-center gap-2 text-[10px] text-white/25 bg-white/[0.03] rounded-lg px-3 py-2 border border-white/[0.05]">
-                  <Paperclip className="w-3 h-3 shrink-0" />
-                  <span className="truncate">
-                    grade-report-{(active.identifiedModel ?? active.itemType).toLowerCase().replace(/\s+/g, "-")}.pdf
-                  </span>
-                </div>
               </div>
             </>
           ) : (
