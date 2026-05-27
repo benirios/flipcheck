@@ -24,6 +24,7 @@ export default async function DashboardPage() {
     wearIndicators: row.wearIndicators ?? [],
     identifiedModel: row.identifiedModel ?? null,
     aiPrice: row.aiPrice ? parseFloat(String(row.aiPrice)) : null,
+    pricePaid: row.pricePaid ? parseFloat(String(row.pricePaid)) : null,
     status: (row.status ?? "active") as GradeItem["status"],
     category: row.category ?? null,
     createdAt: row.createdAt.toISOString(),

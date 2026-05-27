@@ -5,7 +5,7 @@ import Link from "next/link";
 import { UserButton } from "@clerk/nextjs";
 import {
   Inbox, Check, Trash2, Search,
-  Sparkles, Paperclip, MoreHorizontal, User, RotateCcw, X,
+  Sparkles, Paperclip, MoreHorizontal, User, RotateCcw, X, ArrowLeft,
 } from "lucide-react";
 
 type Status = "active" | "starred" | "sold" | "archived" | "trashed";
@@ -21,6 +21,7 @@ export interface GradeItem {
   wearIndicators: string[];
   identifiedModel: string | null;
   aiPrice: number | null;
+  pricePaid: number | null;
   status: Status;
   category: string | null;
   createdAt: string;
@@ -55,7 +56,7 @@ function fmtPrice(n: number) {
 export default function DashboardClient({ initialGrades }: { initialGrades: GradeItem[] }) {
   const [grades, setGrades] = useState<GradeItem[]>(initialGrades);
   const [view, setView] = useState<ViewType>("all");
-  const [activeId, setActiveId] = useState<string | null>(initialGrades[0]?.id ?? null);
+  const [activeId, setActiveId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
 
   const visible = grades.filter((g) => {
@@ -89,10 +90,14 @@ export default function DashboardClient({ initialGrades }: { initialGrades: Grad
   async function permanentlyDelete(id: string) {
     const idx = visible.findIndex((g) => g.id === id);
     const next = visible[idx + 1] ?? visible[idx - 1] ?? null;
-
     setGrades((prev) => prev.filter((g) => g.id !== id));
     setActiveId(next?.id ?? null);
     await fetch(`/api/grade/${id}/delete`, { method: "DELETE" });
+  }
+
+  function changeView(v: ViewType) {
+    setView(v);
+    setActiveId(null);
   }
 
   const counts = {
@@ -114,12 +119,15 @@ export default function DashboardClient({ initialGrades }: { initialGrades: Grad
 
   return (
     <div className="flex-1 flex flex-col overflow-hidden">
-      {/* Top bar */}
+
+      {/* ── Top bar ──────────────────────────────────────────────── */}
       <div className="h-12 shrink-0 border-b border-[#1a1a1a] bg-[#080808] flex items-center justify-between px-4 z-20">
         <Link href="/">
           <img src="/logo.png" alt="HypeChecker" className="h-9 w-auto" />
         </Link>
-        <div className="flex items-center gap-2 bg-[#111] border border-[#1a1a1a] rounded-lg px-3 py-1.5 w-64">
+
+        {/* Search — hidden on mobile */}
+        <div className="hidden md:flex items-center gap-2 bg-[#111] border border-[#1a1a1a] rounded-lg px-3 py-1.5 w-48 lg:w-64">
           <Search className="w-3 h-3 text-white/25 shrink-0" />
           <input
             value={search}
@@ -128,14 +136,25 @@ export default function DashboardClient({ initialGrades }: { initialGrades: Grad
             className="flex-1 bg-transparent text-xs text-white/60 placeholder-white/20 outline-none"
           />
         </div>
-        <UserButton />
+
+        <div className="flex items-center gap-3">
+          {/* Grade shortcut on mobile */}
+          <Link
+            href="/grade"
+            className="md:hidden flex items-center gap-1.5 bg-white text-black text-[11px] font-semibold px-3 py-1.5 rounded-lg"
+          >
+            <Sparkles className="w-3 h-3" />
+            Grade
+          </Link>
+          <UserButton />
+        </div>
       </div>
 
-      {/* 3-panel body */}
+      {/* ── 3-panel body ─────────────────────────────────────────── */}
       <div className="flex flex-1 overflow-hidden">
 
-        {/* Sidebar */}
-        <aside className="w-52 shrink-0 border-r border-[#1a1a1a] bg-[#080808] flex flex-col p-3 gap-0.5 overflow-y-auto">
+        {/* Sidebar — desktop only */}
+        <aside className="hidden lg:flex w-52 shrink-0 border-r border-[#1a1a1a] bg-[#080808] flex-col p-3 gap-0.5 overflow-y-auto">
           <Link
             href="/grade"
             className="flex items-center justify-center gap-2 w-full bg-white text-black text-xs font-semibold px-3 py-2 rounded-lg mb-3 hover:bg-white/90 transition-colors"
@@ -147,7 +166,7 @@ export default function DashboardClient({ initialGrades }: { initialGrades: Grad
           {NAV.map(({ id, Icon, label, count }) => (
             <button
               key={id}
-              onClick={() => { setView(id); }}
+              onClick={() => changeView(id)}
               className={`flex items-center gap-2.5 px-2.5 py-1.5 rounded-md text-xs w-full text-left transition-colors ${
                 view === id ? "bg-white/10 text-white" : "text-white/50 hover:bg-white/[0.04] hover:text-white/70"
               }`}
@@ -164,7 +183,7 @@ export default function DashboardClient({ initialGrades }: { initialGrades: Grad
           {CATEGORIES.map((cat) => (
             <button
               key={cat}
-              onClick={() => setView(cat)}
+              onClick={() => changeView(cat)}
               className={`flex items-center gap-2.5 px-2.5 py-1 rounded-md text-xs w-full text-left transition-colors ${
                 view === cat ? "bg-white/10 text-white/80" : "text-white/40 hover:bg-white/[0.04] hover:text-white/60"
               }`}
@@ -175,8 +194,57 @@ export default function DashboardClient({ initialGrades }: { initialGrades: Grad
           ))}
         </aside>
 
-        {/* Item list */}
-        <div className="w-72 shrink-0 border-r border-[#1a1a1a] flex flex-col overflow-hidden bg-[#0a0a0a]">
+        {/* ── List panel ───────────────────────────────────────────
+            Mobile:  full-width, hidden when reader is open
+            Tablet+: w-72, always visible beside reader          */}
+        <div
+          className={`flex-col border-r border-[#1a1a1a] overflow-hidden bg-[#0a0a0a] shrink-0
+            ${activeId ? "hidden md:flex md:w-72" : "flex w-full md:w-72"}`}
+        >
+          {/* Filter tabs — visible on non-desktop */}
+          <div
+            className="lg:hidden flex items-center gap-1 px-3 py-2 border-b border-[#1a1a1a] shrink-0 overflow-x-auto"
+            style={{ scrollbarWidth: "none" }}
+          >
+            {NAV.map(({ id, Icon, label }) => (
+              <button
+                key={id}
+                onClick={() => changeView(id)}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[10px] font-medium whitespace-nowrap shrink-0 transition-colors ${
+                  view === id ? "bg-white/15 text-white" : "text-white/40 hover:text-white/60"
+                }`}
+              >
+                <Icon className="w-3 h-3 shrink-0" />
+                {label}
+              </button>
+            ))}
+            {CATEGORIES.map((cat) => (
+              <button
+                key={cat}
+                onClick={() => changeView(cat)}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[10px] font-medium whitespace-nowrap shrink-0 transition-colors ${
+                  view === cat ? "bg-white/15 text-white" : "text-white/40 hover:text-white/60"
+                }`}
+              >
+                <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: CAT_COLOR[cat] ?? "#666" }} />
+                {cat}
+              </button>
+            ))}
+          </div>
+
+          {/* Mobile search */}
+          <div
+            className="md:hidden flex items-center gap-2 mx-3 my-2 bg-[#111] border border-[#1a1a1a] rounded-lg px-3 py-2 shrink-0"
+          >
+            <Search className="w-3 h-3 text-white/25 shrink-0" />
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search grades"
+              className="flex-1 bg-transparent text-xs text-white/60 placeholder-white/20 outline-none"
+            />
+          </div>
+
           <div className="flex-1 overflow-y-auto">
             {visible.length === 0 ? (
               <div className="flex items-center justify-center h-24 text-xs text-white/20">
@@ -211,6 +279,14 @@ export default function DashboardClient({ initialGrades }: { initialGrades: Grad
                           {fmtPrice(item.aiPrice)}
                         </span>
                       )}
+                      {item.pricePaid != null && item.aiPrice != null && (() => {
+                        const profit = item.aiPrice - item.pricePaid;
+                        return (
+                          <span className={`text-[9px] font-semibold ${profit >= 0 ? "text-emerald-500" : "text-red-400"}`}>
+                            {profit >= 0 ? "+" : ""}{fmtPrice(profit)}
+                          </span>
+                        );
+                      })()}
                       {item.status === "sold" && (
                         <span className="text-[9px] px-1 rounded bg-white/10 text-white/35 font-medium">SOLD</span>
                       )}
@@ -225,51 +301,66 @@ export default function DashboardClient({ initialGrades }: { initialGrades: Grad
           </div>
         </div>
 
-        {/* Reader */}
-        <div className="flex-1 flex flex-col overflow-hidden bg-[#0c0c0c]">
+        {/* ── Reader panel ─────────────────────────────────────────
+            Mobile:  full-width, hidden when no item selected
+            Tablet+: flex-1, always visible                      */}
+        <div
+          className={`flex-1 flex-col overflow-hidden bg-[#0c0c0c]
+            ${activeId ? "flex" : "hidden md:flex"}`}
+        >
           {active && grade ? (
             <>
               {/* Toolbar */}
               <div className="h-10 border-b border-[#1a1a1a] flex items-center justify-between px-4 shrink-0">
-                {active.status === "trashed" ? (
-                  <div className="flex items-center gap-2">
-                    <button
-                      onClick={() => setStatus(active.id, "active")}
-                      className="flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs text-white/50 hover:bg-white/5 hover:text-white/80 transition-colors"
-                    >
-                      <RotateCcw className="w-3 h-3" />
-                      Restore
-                    </button>
-                    <button
-                      onClick={() => permanentlyDelete(active.id)}
-                      className="flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs text-[#ef4444]/70 hover:bg-[#ef4444]/10 hover:text-[#ef4444] transition-colors"
-                    >
-                      <X className="w-3 h-3" />
-                      Delete permanently
-                    </button>
-                  </div>
-                ) : (
-                  <div className="flex items-center gap-0.5">
-                    <ToolBtn
-                      Icon={Check}
-                      title="Mark sold"
-                      active={active.status === "sold"}
-                      onClick={() => setStatus(active.id, active.status === "sold" ? "active" : "sold")}
-                    />
-                    <ToolBtn
-                      Icon={Trash2}
-                      title="Trash"
-                      onClick={() => setStatus(active.id, "trashed")}
-                    />
-                  </div>
-                )}
+                <div className="flex items-center gap-1">
+                  {/* Back — mobile/tablet only */}
+                  <button
+                    onClick={() => setActiveId(null)}
+                    className="lg:hidden flex items-center gap-1 text-white/40 hover:text-white/70 transition-colors pr-2 mr-1 border-r border-white/[0.08]"
+                  >
+                    <ArrowLeft className="w-3.5 h-3.5" />
+                  </button>
+
+                  {active.status === "trashed" ? (
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={() => setStatus(active.id, "active")}
+                        className="flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs text-white/50 hover:bg-white/5 hover:text-white/80 transition-colors"
+                      >
+                        <RotateCcw className="w-3 h-3" />
+                        Restore
+                      </button>
+                      <button
+                        onClick={() => permanentlyDelete(active.id)}
+                        className="flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs text-[#ef4444]/70 hover:bg-[#ef4444]/10 hover:text-[#ef4444] transition-colors"
+                      >
+                        <X className="w-3 h-3" />
+                        Delete permanently
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-0.5">
+                      <ToolBtn
+                        Icon={Check}
+                        title="Mark sold"
+                        active={active.status === "sold"}
+                        onClick={() => setStatus(active.id, active.status === "sold" ? "active" : "sold")}
+                      />
+                      <ToolBtn
+                        Icon={Trash2}
+                        title="Trash"
+                        onClick={() => setStatus(active.id, "trashed")}
+                      />
+                    </div>
+                  )}
+                </div>
                 <button className="w-7 h-7 rounded-md flex items-center justify-center hover:bg-white/5 transition-colors">
                   <MoreHorizontal className="w-3.5 h-3.5 text-white/35" />
                 </button>
               </div>
 
               {/* Content */}
-              <div className="flex-1 overflow-y-auto px-6 py-6">
+              <div className="flex-1 overflow-y-auto px-4 md:px-6 py-5 md:py-6">
                 <h2 className="text-base font-semibold text-white mb-5">
                   Grade {grade} — {active.identifiedModel ?? active.itemType}
                 </h2>
@@ -316,8 +407,20 @@ export default function DashboardClient({ initialGrades }: { initialGrades: Grad
                   <p className="text-xs text-white/55 leading-relaxed">
                     Condition grade {grade} assigned with{" "}
                     {active.confidence >= 85 ? "high" : active.confidence >= 65 ? "medium" : "low"} confidence.
-                    {active.aiPrice && (
-                      <> Estimated market price <span className="text-white font-semibold">{fmtPrice(active.aiPrice)}</span> based on recent eBay sold listings for comparable items.</>
+                    {active.aiPrice != null && (
+                      <> Estimated resale <span className="text-white font-semibold">{fmtPrice(active.aiPrice)}</span>
+                      {active.pricePaid != null && (() => {
+                        const profit = active.aiPrice! - active.pricePaid!;
+                        return (
+                          <span className={profit >= 0 ? "text-emerald-400 font-semibold" : "text-red-400 font-semibold"}>
+                            {" "}({profit >= 0 ? "+" : ""}{fmtPrice(profit)} profit)
+                          </span>
+                        );
+                      })()}
+                      .</>
+                    )}
+                    {active.pricePaid != null && active.aiPrice == null && (
+                      <> Paid <span className="text-white font-semibold">{fmtPrice(active.pricePaid)}</span>.</>
                     )}
                   </p>
                 </div>
@@ -334,7 +437,7 @@ export default function DashboardClient({ initialGrades }: { initialGrades: Grad
                   </div>
                 )}
 
-                {/* Grade buttons */}
+                {/* Grade display */}
                 <div className="grid grid-cols-4 gap-2 mb-5">
                   {(["A", "B", "C", "D"] as const).map((g) => (
                     <div
@@ -354,12 +457,14 @@ export default function DashboardClient({ initialGrades }: { initialGrades: Grad
                 {/* Attachment */}
                 <div className="flex items-center gap-2 text-[10px] text-white/25 bg-white/[0.03] rounded-lg px-3 py-2 border border-white/[0.05]">
                   <Paperclip className="w-3 h-3 shrink-0" />
-                  grade-report-{(active.identifiedModel ?? active.itemType).toLowerCase().replace(/\s+/g, "-")}.pdf
+                  <span className="truncate">
+                    grade-report-{(active.identifiedModel ?? active.itemType).toLowerCase().replace(/\s+/g, "-")}.pdf
+                  </span>
                 </div>
               </div>
             </>
           ) : (
-            <div className="flex-1 flex items-center justify-center">
+            <div className="hidden md:flex flex-1 items-center justify-center">
               <p className="text-xs text-white/15">Select an item</p>
             </div>
           )}

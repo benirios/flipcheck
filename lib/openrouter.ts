@@ -16,8 +16,8 @@ const GradeSchema = z.object({
 
 export type GradeResult = z.infer<typeof GradeSchema>;
 
-const PROMPT = (itemType: string) => `You are an expert clothing condition grader for resellers on secondhand platforms like Vinted, Depop, Poshmark, and Vestiaire Collective.
-
+const PROMPT = (itemType: string, pricePaid?: number | null) => `You are an expert clothing condition grader for resellers on secondhand platforms like Vinted, Depop, Poshmark, and Vestiaire Collective.
+${pricePaid != null ? `\nThe user paid $${pricePaid.toFixed(2)} for this item. Factor this into your pricing context — if the estimated resale price is close to or below what they paid, note that in your wear indicators.\n` : ""}
 Analyze these 3 photos of a "${itemType}":
 - Photo 1: Front view
 - Photo 2: Back view
@@ -53,7 +53,7 @@ function getClient() {
   });
 }
 
-async function callOpenRouter(buffers: Buffer[], mimeTypes: string[], itemType: string): Promise<GradeResult> {
+async function callOpenRouter(buffers: Buffer[], mimeTypes: string[], itemType: string, pricePaid?: number | null): Promise<GradeResult> {
   const client = getClient();
 
   const imageContent: OpenAI.Chat.ChatCompletionContentPart[] = buffers.map((buf, i) => ({
@@ -71,7 +71,7 @@ async function callOpenRouter(buffers: Buffer[], mimeTypes: string[], itemType: 
         role: "user",
         content: [
           ...imageContent,
-          { type: "text", text: PROMPT(itemType) },
+          { type: "text", text: PROMPT(itemType, pricePaid) },
         ],
       },
     ],
@@ -87,12 +87,13 @@ async function callOpenRouter(buffers: Buffer[], mimeTypes: string[], itemType: 
 export async function gradeClothing(
   buffers: Buffer[],
   mimeTypes: string[],
-  itemType: string
+  itemType: string,
+  pricePaid?: number | null
 ): Promise<GradeResult> {
   try {
-    return await callOpenRouter(buffers, mimeTypes, itemType);
+    return await callOpenRouter(buffers, mimeTypes, itemType, pricePaid);
   } catch (err) {
     console.warn("OpenRouter call failed, retrying:", err);
-    return callOpenRouter(buffers, mimeTypes, itemType);
+    return callOpenRouter(buffers, mimeTypes, itemType, pricePaid);
   }
 }

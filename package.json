@@ -12,6 +12,7 @@
   "dependencies": {
     "@clerk/nextjs": "^7.4.1",
     "@supabase/supabase-js": "^2.106.2",
+    "@upstash/ratelimit": "^2.0.8",
     "@upstash/redis": "^1.38.0",
     "drizzle-kit": "^0.31.10",
     "drizzle-orm": "^0.45.2",

@@ -14,6 +14,7 @@ interface Props {
   wearIndicators: string[];
   identifiedModel: string | null;
   aiPrice: number | null;
+  pricePaid: number | null;
   initialFeedback: number | null;
   imageUrls: string[];
 }
@@ -27,6 +28,7 @@ export default function ResultsClient({
   wearIndicators,
   identifiedModel,
   aiPrice,
+  pricePaid,
   initialFeedback,
   imageUrls,
 }: Props) {
@@ -77,7 +79,7 @@ export default function ResultsClient({
       {/* Grade hero */}
       <div className="bg-[#111] rounded-xl border border-[#1f1f1f] overflow-hidden">
         <div
-          className="p-8 flex items-center gap-6"
+          className="p-5 sm:p-8 flex items-center gap-4 sm:gap-6"
           style={{ background: `radial-gradient(ellipse at 20% 50%, ${cfg.glow} 0%, transparent 60%)` }}
         >
           <GradeBadge grade={activeGrade} size="lg" glow />
@@ -87,13 +89,24 @@ export default function ResultsClient({
                 <p className="text-[10px] font-bold tracking-[0.2em] uppercase text-[#333] mb-1.5">
                   Estimated Price
                 </p>
-                <p className="text-4xl font-black text-[#f5f5f5] tracking-tight leading-none tabular-nums mb-1.5">
+                <p className="text-3xl sm:text-4xl font-black text-[#f5f5f5] tracking-tight leading-none tabular-nums mb-1.5">
                   {aiPrice.toLocaleString("en-US", {
                     style: "currency",
                     currency: "USD",
                     maximumFractionDigits: 0,
                   })}
                 </p>
+                {pricePaid != null && (() => {
+                  const profit = aiPrice - pricePaid;
+                  const isProfit = profit >= 0;
+                  return (
+                    <p className={`text-xs font-semibold mt-1 ${isProfit ? "text-emerald-500" : "text-red-400"}`}>
+                      {isProfit ? "+" : ""}
+                      {profit.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 })} profit
+                      <span className="text-[#444] font-normal"> · paid {pricePaid.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 })}</span>
+                    </p>
+                  );
+                })()}
                 {identifiedModel && (
                   <p className="text-xs text-[#444] mt-1">Based on {identifiedModel}</p>
                 )}
@@ -104,6 +117,9 @@ export default function ResultsClient({
                   Estimated Price
                 </p>
                 <p className="text-sm text-[#444]">Research manually</p>
+                {pricePaid != null && (
+                  <p className="text-xs text-[#555] mt-1">Paid {pricePaid.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 })}</p>
+                )}
               </>
             )}
             <div className="mt-3">

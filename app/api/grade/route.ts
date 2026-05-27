@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/auth";
 import { gradeClothing } from "@/lib/openrouter";
+import { checkGradeRateLimit } from "@/lib/ratelimit";
 // import { getPricing, type PriceResult } from "@/lib/serpapi";
 // import { makeCacheKey, cacheGet, cacheSet } from "@/lib/cache";
 import { db } from "@/lib/db";
@@ -39,6 +40,21 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
 
+  // Rate limit: 10 grades per user per hour (sliding window).
+  // Checked before AI grading to avoid paying for blocked requests.
+  const rl = await checkGradeRateLimit(user.id);
+  if (!rl.allowed) {
+    const minutesLeft = Math.ceil(rl.resetInMs / 60_000);
+    console.log(`[ratelimit] user=${user.id} hit grade limit. reset in ${minutesLeft}m`);
+    return NextResponse.json(
+      {
+        error: "rate_limited",
+        message: `Rate limited. You can grade 10 items per hour. Try again in ${minutesLeft} minute${minutesLeft !== 1 ? "s" : ""}.`,
+      },
+      { status: 429 }
+    );
+  }
+
   // Quota check (disabled)
   // const remaining = await getRemainingGrades(user.id);
   // if (remaining <= 0) {
@@ -63,6 +79,8 @@ export async function POST(request: NextRequest) {
   const photo2 = form.get("photo2");
   const photo3 = form.get("photo3");
   const itemType = (form.get("itemType") as string | null)?.trim();
+  const pricePaidRaw = (form.get("pricePaid") as string | null)?.trim();
+  const pricePaid = pricePaidRaw ? parseFloat(pricePaidRaw) : null;
 
   if (!(photo1 instanceof File) || !(photo2 instanceof File) || !(photo3 instanceof File)) {
     return NextResponse.json(
@@ -104,7 +122,7 @@ export async function POST(request: NextRequest) {
   // Claude vision call
   let gradeResult;
   try {
-    gradeResult = await gradeClothing(buffers, mimeTypes, itemType);
+    gradeResult = await gradeClothing(buffers, mimeTypes, itemType, pricePaid);
   } catch (err) {
     console.error("Grading failed:", err);
     return NextResponse.json(
@@ -153,6 +171,7 @@ export async function POST(request: NextRequest) {
       wearIndicators: gradeResult.wear_indicators,
       identifiedModel: gradeResult.identified_model ?? null,
       aiPrice: gradeResult.ai_price != null ? String(gradeResult.ai_price) : null,
+      pricePaid: pricePaid != null && !isNaN(pricePaid) ? String(pricePaid) : null,
       category: detectCategory(itemType, gradeResult.identified_model),
       imageUrls: imageUrls.length > 0 ? imageUrls : null,
     })

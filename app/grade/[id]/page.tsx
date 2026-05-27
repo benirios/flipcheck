@@ -39,6 +39,7 @@ export default async function ResultsPage({
   if (!row) notFound();
 
   const aiPrice = row.aiPrice ? parseFloat(String(row.aiPrice)) : null;
+  const pricePaid = row.pricePaid ? parseFloat(String(row.pricePaid)) : null;
 
   return (
     <div className="flex flex-col min-h-screen">
@@ -53,6 +54,7 @@ export default async function ResultsPage({
           wearIndicators={row.wearIndicators ?? []}
           identifiedModel={row.identifiedModel ?? null}
           aiPrice={aiPrice}
+          pricePaid={pricePaid}
           initialFeedback={row.feedback ?? null}
           imageUrls={row.imageUrls ?? []}
         />

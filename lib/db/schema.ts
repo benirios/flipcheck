@@ -53,6 +53,7 @@ export const grades = pgTable("grades", {
   wearIndicators: text("wear_indicators").array(),
   identifiedModel: text("identified_model"),
   aiPrice: numeric("ai_price", { precision: 8, scale: 2 }),
+  pricePaid: numeric("price_paid", { precision: 8, scale: 2 }),
   feedback: smallint("feedback"),
   status: text("status").default("active").notNull(),
   category: text("category"),

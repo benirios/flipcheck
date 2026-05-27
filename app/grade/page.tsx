@@ -18,6 +18,7 @@ export default function GradePage() {
     { ...EMPTY_SLOT },
   ]);
   const [itemType, setItemType] = useState("");
+  const [pricePaid, setPricePaid] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [validationError, setValidationError] = useState<string | null>(null);
@@ -48,6 +49,7 @@ export default function GradePage() {
     const form = new FormData();
     slots.forEach((s, i) => form.append(`photo${i + 1}`, s.file!));
     form.append("itemType", itemType.trim());
+    if (pricePaid.trim()) form.append("pricePaid", pricePaid.trim());
 
     try {
       const res = await fetch("/api/grade", { method: "POST", body: form });
@@ -57,6 +59,7 @@ export default function GradePage() {
       }
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
+        // 429: show the server's message directly (includes reset time)
         throw new Error(body.message ?? "Grading failed. Please try again.");
       }
       const data = await res.json();
@@ -132,6 +135,31 @@ export default function GradePage() {
               />
               <p className="mt-2.5 text-xs text-[#2a2a2a]">
                 Brand + category helps with pricing.
+              </p>
+            </div>
+
+            <div className="bg-[#111] rounded-xl border border-[#1f1f1f] p-6">
+              <label
+                htmlFor="pricePaid"
+                className="block text-[10px] font-bold tracking-[0.2em] uppercase text-[#333] mb-3"
+              >
+                Price Paid <span className="text-[#222] normal-case tracking-normal font-normal">(optional)</span>
+              </label>
+              <div className="flex items-center gap-1.5 bg-[#0d0d0d] border border-[#1f1f1f] rounded-lg px-4 py-3 focus-within:border-[#e53935]/40 focus-within:ring-1 focus-within:ring-[#e53935]/15 transition-colors duration-200">
+                <span className="text-sm text-[#333] shrink-0">$</span>
+                <input
+                  id="pricePaid"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={pricePaid}
+                  onChange={(e) => setPricePaid(e.target.value)}
+                  placeholder="0.00"
+                  className="flex-1 bg-transparent text-sm text-[#f5f5f5] placeholder-[#252525] focus:outline-none"
+                />
+              </div>
+              <p className="mt-2.5 text-xs text-[#2a2a2a]">
+                How much you paid. Used to calculate profit margin.
               </p>
             </div>
 
